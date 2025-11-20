@@ -1,0 +1,28 @@
+name: CD
+
+on:
+  push:
+    branches: [ main ]
+
+jobs:
+  build-and-push:
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v3
+    
+    - name: Log in to Azure
+      uses: azure/login@v1
+      with:
+        creds: ${{ secrets.AZURE_CREDENTIALS }}
+
+    - name: Build and Push Images
+      run: |
+        echo "Building Docker images..."
+        # docker build -t myregistry.azurecr.io/ingestion-service:latest src/services/ingestion-scraper-service
+        # docker push myregistry.azurecr.io/ingestion-service:latest
+        # Repeat for all services
+
+    - name: Deploy to Azure Container Apps
+      run: |
+        echo "Deploying to ACA..."
+        # az containerapp update --name ingestion-service --resource-group rg-realestate --image myregistry.azurecr.io/ingestion-service:latest

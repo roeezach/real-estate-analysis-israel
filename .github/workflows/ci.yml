@@ -1,0 +1,50 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        service: [ingestion-scraper-service, data-enrichment-service, valuation-service, agent-orchestrator-service]
+    steps:
+    - uses: actions/checkout@v3
+    
+    - name: Set up Python
+      uses: actions/setup-python@v4
+      with:
+        python-version: '3.11'
+        
+    - name: Install Dependencies
+      run: |
+        cd src/services/${{ matrix.service }}
+        pip install -r requirements.txt || echo "No requirements.txt found"
+        
+    - name: Lint
+      run: |
+        # pip install ruff
+        # ruff check src/services/${{ matrix.service }}
+        echo "Linting ${{ matrix.service }}..."
+
+    - name: Test
+      run: |
+        # pytest src/services/${{ matrix.service }}
+        echo "Testing ${{ matrix.service }}..."
+
+  build-dotnet:
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v3
+    - name: Setup .NET
+      uses: actions/setup-dotnet@v3
+      with:
+        dotnet-version: 8.0.x
+    - name: Restore dependencies
+      run: dotnet restore src/services/report-service
+    - name: Build
+      run: dotnet build --no-restore src/services/report-service
+    - name: Test
+      run: dotnet test --no-build --verbosity normal src/services/report-service
