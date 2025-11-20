@@ -1,30 +1,50 @@
 """
-Deduplication Service using Redis
+Deduplication Service using Cache Abstraction
 Prevents duplicate processing of the same listing URLs
+Supports both Redis and in-memory caching
 """
 import hashlib
-import os
-from redis import Redis
+import logging
+from src.services.shared.cache_abstraction import CacheConnection
+
+logger = logging.getLogger(__name__)
 
 
 class DeduplicationService:
     def __init__(self):
-        redis_host = os.getenv("REDIS_HOST", "localhost")
-        redis_port = int(os.getenv("REDIS_PORT", 6379))
-        self.redis_client = Redis(host=redis_host, port=redis_port, decode_responses=True)
+        self.cache = CacheConnection()
         self.key_prefix = "listing:seen:"
         self.ttl_seconds = 60 * 60 * 24 * 7  # 7 days
+        self._connected = False
+        
+    async def connect(self):
+        """Connect to cache backend"""
+        if not self._connected:
+            await self.cache.connect()
+            self._connected = True
+            
+    async def close(self):
+        """Close cache connection"""
+        if self._connected:
+            await self.cache.close()
+            self._connected = False
     
     def _hash_url(self, url: str) -> str:
         """Create a hash of the URL for storage"""
         return hashlib.sha256(url.encode()).hexdigest()
     
-    def is_duplicate(self, url: str) -> bool:
+    async def is_duplicate(self, url: str) -> bool:
         """Check if URL has been seen before"""
+        if not self._connected:
+            await self.connect()
+            
         key = f"{self.key_prefix}{self._hash_url(url)}"
-        return self.redis_client.exists(key) > 0
+        return await self.cache.exists(key)
     
-    def mark_seen(self, url: str):
+    async def mark_seen(self, url: str):
         """Mark a URL as seen with TTL"""
+        if not self._connected:
+            await self.connect()
+            
         key = f"{self.key_prefix}{self._hash_url(url)}"
-        self.redis_client.setex(key, self.ttl_seconds, "1")
+        await self.cache.set(key, "1", ttl=self.ttl_seconds)
