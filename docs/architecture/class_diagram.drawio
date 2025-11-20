@@ -1,0 +1,109 @@
+<mxfile host="app.diagrams.net" modified="2025-11-20T09:15:00.000Z" agent="5.0" version="21.0.0" type="device">
+  <diagram id="ClassDiagram" name="Class Diagram">
+    <mxGraphModel dx="1422" dy="762" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1169" pageHeight="827" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        
+        <!-- InvestmentReportRequest -->
+        <mxCell id="InvestmentReportRequest" value="InvestmentReportRequest" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=26;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;fillColor=#2D3E50;strokeColor=#6C8EBF;fontColor=#FFFFFF;" vertex="1" parent="1">
+          <mxGeometry x="40" y="40" width="240" height="180" as="geometry" />
+        </mxCell>
+        <mxCell id="InvestmentReportRequest-attrs" value="+ Address: string&#xa;+ City: string&#xa;+ PriceIls: decimal&#xa;+ Valuation: ValuationData?&#xa;+ Decision: AgentDecision?&#xa;+ LocalContext: List&lt;string&gt;" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontColor=#FFFFFF;" vertex="1" parent="InvestmentReportRequest">
+          <mxGeometry y="26" width="240" height="154" as="geometry" />
+        </mxCell>
+        
+        <!-- ValuationData -->
+        <mxCell id="ValuationData" value="ValuationData" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=26;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;fillColor=#2D4F35;strokeColor=#82B366;fontColor=#FFFFFF;" vertex="1" parent="1">
+          <mxGeometry x="360" y="40" width="260" height="200" as="geometry" />
+        </mxCell>
+        <mxCell id="ValuationData-attrs" value="+ CurrentValueIls: decimal&#xa;+ Predicted10YValueIls: decimal&#xa;+ Predicted10YIncreasePercent: double&#xa;+ EstimatedMonthlyRentIls: decimal&#xa;+ AnnualRentalYieldPercent: double&#xa;+ InvestmentScore: string&#xa;+ ConfidenceScore: double" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontColor=#FFFFFF;" vertex="1" parent="ValuationData">
+          <mxGeometry y="26" width="260" height="174" as="geometry" />
+        </mxCell>
+        
+        <!-- AgentDecision -->
+        <mxCell id="AgentDecision" value="AgentDecision" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=26;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;fillColor=#4F4828;strokeColor=#D6B656;fontColor=#FFFFFF;" vertex="1" parent="1">
+          <mxGeometry x="700" y="40" width="240" height="160" as="geometry" />
+        </mxCell>
+        <mxCell id="AgentDecision-attrs" value="+ Decision: string&#xa;+ Confidence: double&#xa;+ Reasoning: string&#xa;+ Risks: List&lt;string&gt;&#xa;+ Opportunities: List&lt;string&gt;" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontColor=#FFFFFF;" vertex="1" parent="AgentDecision">
+          <mxGeometry y="26" width="240" height="134" as="geometry" />
+        </mxCell>
+        
+        <!-- PropertyListing -->
+        <mxCell id="PropertyListing" value="PropertyListing" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=26;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;fillColor=#402C4F;strokeColor=#9673A6;fontColor=#FFFFFF;" vertex="1" parent="1">
+          <mxGeometry x="40" y="300" width="240" height="220" as="geometry" />
+        </mxCell>
+        <mxCell id="PropertyListing-attrs" value="+ Id: string&#xa;+ Source: string&#xa;+ Address: string&#xa;+ City: string&#xa;+ Price: decimal&#xa;+ Rooms: int&#xa;+ SquareMeters: double&#xa;+ Floor: int&#xa;+ Arnona: decimal?&#xa;+ ScrapedAt: DateTime&#xa;+ Status: ListingStatus" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontColor=#FFFFFF;" vertex="1" parent="PropertyListing">
+          <mxGeometry y="26" width="240" height="194" as="geometry" />
+        </mxCell>
+        
+        <!-- ReportController -->
+        <mxCell id="ReportController" value="&lt;&lt;Controller&gt;&gt;&#xa;ReportController" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=40;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;fillColor=#52282B;strokeColor=#B85450;fontColor=#FFFFFF;" vertex="1" parent="1">
+          <mxGeometry x="360" y="300" width="280" height="130" as="geometry" />
+        </mxCell>
+        <mxCell id="ReportController-attrs" value="- _pdfGenerator: IPdfGenerator&#xa;- _logger: ILogger" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontColor=#FFFFFF;" vertex="1" parent="ReportController">
+          <mxGeometry y="40" width="280" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="ReportController-line" value="" style="line;strokeWidth=1;fillColor=none;align=left;verticalAlign=middle;spacingTop=-1;spacingLeft=3;spacingRight=3;rotatable=0;labelPosition=right;points=[];portConstraint=eastwest;strokeColor=#A0A0A0;" vertex="1" parent="ReportController">
+          <mxGeometry y="80" width="280" height="8" as="geometry" />
+        </mxCell>
+        <mxCell id="ReportController-methods" value="+ GenerateReport(request): Task&lt;IActionResult&gt;" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontColor=#FFFFFF;" vertex="1" parent="ReportController">
+          <mxGeometry y="88" width="280" height="42" as="geometry" />
+        </mxCell>
+        
+        <!-- IPdfGenerator -->
+        <mxCell id="IPdfGenerator" value="&lt;&lt;Interface&gt;&gt;&#xa;IPdfGenerator" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=40;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;fillColor=#523E1B;strokeColor=#D79B00;fontColor=#FFFFFF;" vertex="1" parent="1">
+          <mxGeometry x="700" y="300" width="350" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="IPdfGenerator-methods" value="+ GenerateInvestmentReportAsync(request): Task&lt;byte[]&gt;" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontColor=#FFFFFF;" vertex="1" parent="IPdfGenerator">
+          <mxGeometry y="40" width="350" height="50" as="geometry" />
+        </mxCell>
+        
+        <!-- ValuationRequest -->
+        <mxCell id="ValuationRequest" value="ValuationRequest" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=26;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;fillColor=#2D4F35;strokeColor=#82B366;fontColor=#FFFFFF;" vertex="1" parent="1">
+          <mxGeometry x="40" y="580" width="240" height="140" as="geometry" />
+        </mxCell>
+        <mxCell id="ValuationRequest-attrs" value="+ ListingId: string&#xa;+ Address: string&#xa;+ City: string&#xa;+ Price: decimal&#xa;+ SquareMeters: double&#xa;+ Rooms: int" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontColor=#FFFFFF;" vertex="1" parent="ValuationRequest">
+          <mxGeometry y="26" width="240" height="114" as="geometry" />
+        </mxCell>
+        
+        <!-- Relationships -->
+        <mxCell id="edge1" value="has" style="endArrow=diamondThin;endFill=1;endSize=24;html=1;strokeColor=#A0A0A0;fontColor=#FFFFFF;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="InvestmentReportRequest-attrs" target="ValuationData-attrs">
+          <mxGeometry width="160" relative="1" as="geometry">
+            <mxPoint x="400" y="400" as="sourcePoint" />
+            <mxPoint x="560" y="400" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        
+        <mxCell id="edge2" value="has" style="endArrow=diamondThin;endFill=1;endSize=24;html=1;strokeColor=#A0A0A0;fontColor=#FFFFFF;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="ValuationData-attrs" target="AgentDecision-attrs">
+          <mxGeometry width="160" relative="1" as="geometry">
+            <mxPoint x="400" y="400" as="sourcePoint" />
+            <mxPoint x="560" y="400" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        
+        <mxCell id="edge3" value="uses" style="endArrow=open;endFill=0;endSize=12;html=1;dashed=1;strokeColor=#A0A0A0;fontColor=#FFFFFF;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="ReportController-attrs" target="IPdfGenerator-methods">
+          <mxGeometry width="160" relative="1" as="geometry">
+            <mxPoint x="400" y="500" as="sourcePoint" />
+            <mxPoint x="560" y="500" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        
+        <mxCell id="edge4" value="receives" style="endArrow=open;endFill=0;endSize=12;html=1;dashed=1;strokeColor=#A0A0A0;fontColor=#FFFFFF;exitX=0.5;exitY=0;exitDx=0;exitDy=0;entryX=0.5;entryY=1;entryDx=0;entryDy=0;" edge="1" parent="1" source="ReportController" target="InvestmentReportRequest">
+          <mxGeometry width="160" relative="1" as="geometry">
+            <mxPoint x="400" y="500" as="sourcePoint" />
+            <mxPoint x="560" y="500" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        
+        <mxCell id="edge5" value="transforms to" style="endArrow=open;endFill=0;endSize=12;html=1;dashed=1;strokeColor=#A0A0A0;fontColor=#FFFFFF;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="PropertyListing" target="ValuationRequest">
+          <mxGeometry width="160" relative="1" as="geometry">
+            <mxPoint x="400" y="500" as="sourcePoint" />
+            <mxPoint x="560" y="500" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

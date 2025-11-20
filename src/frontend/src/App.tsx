@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import React from 'react'
 import PropertySearch from './components/PropertySearch'
 import './App.css'
 

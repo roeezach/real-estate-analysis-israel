@@ -5,7 +5,8 @@ import pytest
 from unittest.mock import MagicMock, AsyncMock, patch
 from scrapers.yad2_scraper import Yad2Scraper
 from scrapers.madlan_scraper import MadlanScraper
-
+from deduplication import DeduplicationService
+from main import IngestionService
 
 @pytest.mark.asyncio
 async def test_yad2_scraper_initialization():
@@ -62,12 +63,62 @@ async def test_yad2_extract_listing():
     assert "yad2.co.il" in result["url"]
 
 
-def test_deduplication_service():
-    """Test deduplication service"""
-    from deduplication import DeduplicationService
+@pytest.mark.asyncio
+async def test_extract_listing_error_handling():
+    """Test error handling during extraction"""
+    scraper = Yad2Scraper()
+    mock_card = MagicMock()
+    # Make query_selector raise an exception
+    mock_card.query_selector = AsyncMock(side_effect=Exception("Element not found"))
     
-    # This test would require Redis mock or test instance
-    # For now, we'll just test initialization
-    service = DeduplicationService()
-    assert service.key_prefix == "listing:seen:"
-    assert service.ttl_seconds > 0
+    result = await scraper._extract_listing(mock_card)
+    assert result is None
+
+
+def test_deduplication_service():
+    """Test deduplication logic with mocked Redis"""
+    with patch('redis.Redis') as mock_redis_cls:
+        mock_redis = mock_redis_cls.return_value
+        service = DeduplicationService()
+        
+        # Test is_duplicate (false)
+        mock_redis.exists.return_value = 0
+        assert service.is_duplicate("http://example.com/1") is False
+        mock_redis.exists.assert_called_with("listing:seen:http://example.com/1")
+        
+        # Test is_duplicate (true)
+        mock_redis.exists.return_value = 1
+        assert service.is_duplicate("http://example.com/2") is True
+        
+        # Test mark_seen
+        service.mark_seen("http://example.com/1")
+        mock_redis.setex.assert_called_with(
+            "listing:seen:http://example.com/1",
+            service.ttl_seconds,
+            1
+        )
+
+
+@pytest.mark.asyncio
+async def test_kafka_producer_integration():
+    """Test Kafka producer integration"""
+    with patch('kafka.KafkaProducer') as mock_producer_cls:
+        mock_producer = mock_producer_cls.return_value
+        
+        # Mock Redis to avoid connection errors
+        with patch('redis.Redis'):
+            service = IngestionService()
+            
+            test_listing = {
+                "url": "http://example.com/1",
+                "title": "Test Listing",
+                "price": "1000000"
+            }
+            
+            await service.publish_listing(test_listing)
+            
+            # Verify producer called
+            mock_producer.send.assert_called_once()
+            args = mock_producer.send.call_args
+            assert args[0][0] == "listings.raw"
+            assert args[0][1]["url"] == "http://example.com/1"

@@ -1,0 +1,153 @@
+<mxfile host="app.diagrams.net" modified="2025-11-20T09:15:00.000Z" agent="5.0" version="21.0.0" type="device">
+  <diagram id="SequenceDiagram" name="Sequence Diagram">
+    <mxGraphModel dx="1200" dy="800" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1400" pageHeight="1000">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        
+        <mxCell id="User" value="User" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;dropTarget=0;collapsible=0;recursiveResize=0;outlineConnect=0;portConstraint=eastwest;newEdgeStyle={&quot;edgeStyle&quot;:&quot;elbowEdgeStyle&quot;,&quot;elbow&quot;:&quot;vertical&quot;,&quot;curved&quot;:0,&quot;rounded&quot;:0};fillColor=#2D3E50;strokeColor=#6C8EBF;fontColor=#FFFFFF;" vertex="1" parent="1">
+          <mxGeometry x="80" y="40" width="100" height="900" as="geometry" />
+        </mxCell>
+        
+        <mxCell id="Gateway" value="API Gateway" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;dropTarget=0;collapsible=0;recursiveResize=0;outlineConnect=0;portConstraint=eastwest;newEdgeStyle={&quot;edgeStyle&quot;:&quot;elbowEdgeStyle&quot;,&quot;elbow&quot;:&quot;vertical&quot;,&quot;curved&quot;:0,&quot;rounded&quot;:0};fillColor=#2D4F35;strokeColor=#82B366;fontColor=#FFFFFF;" vertex="1" parent="1">
+          <mxGeometry x="260" y="40" width="100" height="900" as="geometry" />
+        </mxCell>
+        
+        <mxCell id="Agent" value="Agent&#xa;Orchestrator" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;dropTarget=0;collapsible=0;recursiveResize=0;outlineConnect=0;portConstraint=eastwest;newEdgeStyle={&quot;edgeStyle&quot;:&quot;elbowEdgeStyle&quot;,&quot;elbow&quot;:&quot;vertical&quot;,&quot;curved&quot;:0,&quot;rounded&quot;:0};fillColor=#52282B;strokeColor=#B85450;fontColor=#FFFFFF;" vertex="1" parent="1">
+          <mxGeometry x="440" y="40" width="100" height="900" as="geometry" />
+        </mxCell>
+        
+        <mxCell id="Valuation" value="Valuation&#xa;Service" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;dropTarget=0;collapsible=0;recursiveResize=0;outlineConnect=0;portConstraint=eastwest;newEdgeStyle={&quot;edgeStyle&quot;:&quot;elbowEdgeStyle&quot;,&quot;elbow&quot;:&quot;vertical&quot;,&quot;curved&quot;:0,&quot;rounded&quot;:0};fillColor=#402C4F;strokeColor=#9673A6;fontColor=#FFFFFF;" vertex="1" parent="1">
+          <mxGeometry x="620" y="40" width="100" height="900" as="geometry" />
+        </mxCell>
+        
+        <mxCell id="RAG" value="RAG&#xa;Service" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;dropTarget=0;collapsible=0;recursiveResize=0;outlineConnect=0;portConstraint=eastwest;newEdgeStyle={&quot;edgeStyle&quot;:&quot;elbowEdgeStyle&quot;,&quot;elbow&quot;:&quot;vertical&quot;,&quot;curved&quot;:0,&quot;rounded&quot;:0};fillColor=#4F4828;strokeColor=#D6B656;fontColor=#FFFFFF;" vertex="1" parent="1">
+          <mxGeometry x="800" y="40" width="100" height="900" as="geometry" />
+        </mxCell>
+        
+        <mxCell id="Report" value="Report&#xa;Service" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;dropTarget=0;collapsible=0;recursiveResize=0;outlineConnect=0;portConstraint=eastwest;newEdgeStyle={&quot;edgeStyle&quot;:&quot;elbowEdgeStyle&quot;,&quot;elbow&quot;:&quot;vertical&quot;,&quot;curved&quot;:0,&quot;rounded&quot;:0};fillColor=#523E1B;strokeColor=#D79B00;fontColor=#FFFFFF;" vertex="1" parent="1">
+          <mxGeometry x="980" y="40" width="100" height="900" as="geometry" />
+        </mxCell>
+        
+        <mxCell id="DB" value="Database" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;dropTarget=0;collapsible=0;recursiveResize=0;outlineConnect=0;portConstraint=eastwest;newEdgeStyle={&quot;edgeStyle&quot;:&quot;elbowEdgeStyle&quot;,&quot;elbow&quot;:&quot;vertical&quot;,&quot;curved&quot;:0,&quot;rounded&quot;:0};fillColor=#2D4F35;strokeColor=#82B366;fontColor=#FFFFFF;" vertex="1" parent="1">
+          <mxGeometry x="1160" y="40" width="100" height="900" as="geometry" />
+        </mxCell>
+        
+        <mxCell id="msg1" value="POST /analyze" style="html=1;verticalAlign=bottom;endArrow=block;edgeStyle=elbowEdgeStyle;strokeColor=#A0A0A0;fontColor=#FFFFFF;" edge="1" parent="1" source="User" target="Gateway">
+          <mxGeometry width="80" relative="1" as="geometry">
+            <mxPoint x="180" y="150" as="sourcePoint" />
+            <mxPoint x="260" y="150" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        
+        <mxCell id="msg2" value="Route request" style="html=1;verticalAlign=bottom;endArrow=block;strokeColor=#A0A0A0;fontColor=#FFFFFF;" edge="1" parent="1" source="Gateway" target="Agent">
+          <mxGeometry width="80" relative="1" as="geometry">
+            <mxPoint x="360" y="190" as="sourcePoint" />
+            <mxPoint x="440" y="190" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        
+        <mxCell id="msg3" value="Request valuation" style="html=1;verticalAlign=bottom;endArrow=block;strokeColor=#A0A0A0;fontColor=#FFFFFF;" edge="1" parent="1" source="Agent" target="Valuation">
+          <mxGeometry width="80" relative="1" as="geometry">
+            <mxPoint x="540" y="230" as="sourcePoint" />
+            <mxPoint x="620" y="230" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        
+        <mxCell id="msg4" value="Query listings" style="html=1;verticalAlign=bottom;endArrow=block;strokeColor=#A0A0A0;fontColor=#FFFFFF;" edge="1" parent="1" source="Valuation" target="DB">
+          <mxGeometry width="80" relative="1" as="geometry">
+            <mxPoint x="720" y="270" as="sourcePoint" />
+            <mxPoint x="1160" y="270" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        
+        <mxCell id="msg5" value="Return data" style="html=1;verticalAlign=bottom;endArrow=open;dashed=1;endSize=8;strokeColor=#A0A0A0;fontColor=#FFFFFF;" edge="1" parent="1" source="DB" target="Valuation">
+          <mxGeometry width="80" relative="1" as="geometry">
+            <mxPoint x="1160" y="310" as="sourcePoint" />
+            <mxPoint x="720" y="310" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        
+        <mxCell id="msg6" value="ML prediction" style="html=1;verticalAlign=bottom;endArrow=block;curved=1;dashed=1;strokeColor=#A0A0A0;fontColor=#FFFFFF;" edge="1" parent="1">
+          <mxGeometry width="80" relative="1" as="geometry">
+            <mxPoint x="670" y="350" as="sourcePoint" />
+            <mxPoint x="670" y="390" as="targetPoint" />
+            <Array as="points">
+              <mxPoint x="720" y="370" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        
+        <mxCell id="msg7" value="Valuation result" style="html=1;verticalAlign=bottom;endArrow=open;dashed=1;endSize=8;strokeColor=#A0A0A0;fontColor=#FFFFFF;" edge="1" parent="1" source="Valuation" target="Agent">
+          <mxGeometry width="80" relative="1" as="geometry">
+            <mxPoint x="620" y="430" as="sourcePoint" />
+            <mxPoint x="540" y="430" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        
+        <mxCell id="msg8" value="Query context" style="html=1;verticalAlign=bottom;endArrow=block;strokeColor=#A0A0A0;fontColor=#FFFFFF;" edge="1" parent="1" source="Agent" target="RAG">
+          <mxGeometry width="80" relative="1" as="geometry">
+            <mxPoint x="540" y="470" as="sourcePoint" />
+            <mxPoint x="800" y="470" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        
+        <mxCell id="msg9" value="Context data" style="html=1;verticalAlign=bottom;endArrow=open;dashed=1;endSize=8;strokeColor=#A0A0A0;fontColor=#FFFFFF;" edge="1" parent="1" source="RAG" target="Agent">
+          <mxGeometry width="80" relative="1" as="geometry">
+            <mxPoint x="800" y="510" as="sourcePoint" />
+            <mxPoint x="540" y="510" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        
+        <mxCell id="msg10" value="Synthesize decision" style="html=1;verticalAlign=bottom;endArrow=block;curved=1;dashed=1;strokeColor=#A0A0A0;fontColor=#FFFFFF;" edge="1" parent="1">
+          <mxGeometry width="80" relative="1" as="geometry">
+            <mxPoint x="490" y="550" as="sourcePoint" />
+            <mxPoint x="490" y="610" as="targetPoint" />
+            <Array as="points">
+              <mxPoint x="540" y="580" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        
+        <mxCell id="msg11" value="Generate report" style="html=1;verticalAlign=bottom;endArrow=block;strokeColor=#A0A0A0;fontColor=#FFFFFF;" edge="1" parent="1" source="Agent" target="Report">
+          <mxGeometry width="80" relative="1" as="geometry">
+            <mxPoint x="540" y="650" as="sourcePoint" />
+            <mxPoint x="980" y="650" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        
+        <mxCell id="msg12" value="Create PDF" style="html=1;verticalAlign=bottom;endArrow=block;curved=1;dashed=1;strokeColor=#A0A0A0;fontColor=#FFFFFF;" edge="1" parent="1">
+          <mxGeometry width="80" relative="1" as="geometry">
+            <mxPoint x="1030" y="690" as="sourcePoint" />
+            <mxPoint x="1030" y="730" as="targetPoint" />
+            <Array as="points">
+              <mxPoint x="1080" y="710" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        
+        <mxCell id="msg13" value="PDF ready" style="html=1;verticalAlign=bottom;endArrow=open;dashed=1;endSize=8;strokeColor=#A0A0A0;fontColor=#FFFFFF;" edge="1" parent="1" source="Report" target="Agent">
+          <mxGeometry width="80" relative="1" as="geometry">
+            <mxPoint x="980" y="770" as="sourcePoint" />
+            <mxPoint x="540" y="770" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        
+        <mxCell id="msg14" value="Response" style="html=1;verticalAlign=bottom;endArrow=open;dashed=1;endSize=8;strokeColor=#A0A0A0;fontColor=#FFFFFF;" edge="1" parent="1" source="Agent" target="Gateway">
+          <mxGeometry width="80" relative="1" as="geometry">
+            <mxPoint x="440" y="810" as="sourcePoint" />
+            <mxPoint x="360" y="810" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        
+        <mxCell id="msg15" value="Report PDF" style="html=1;verticalAlign=bottom;endArrow=open;dashed=1;endSize=8;strokeColor=#A0A0A0;fontColor=#FFFFFF;" edge="1" parent="1" source="Gateway" target="User">
+          <mxGeometry width="80" relative="1" as="geometry">
+            <mxPoint x="260" y="850" as="sourcePoint" />
+            <mxPoint x="180" y="850" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
