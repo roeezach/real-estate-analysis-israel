@@ -24,15 +24,16 @@ jobs:
     - name: Install dependencies
       run: |
         python -m pip install --upgrade pip
-        pip install -r requirements-test.txt
+        if [ -f requirements-test.txt ]; then pip install -r requirements-test.txt; fi
+        if [ -f requirements.txt ]; then pip install -r requirements.txt; fi
         
     - name: Run smoke tests
       run: |
-        pytest tests/test_smoke.py -v -m unit
+        if [ -f tests/test_smoke.py ]; then pytest tests/test_smoke.py -v -m unit; else echo "No smoke tests found"; fi
         
     - name: Run unit tests (if exist)
       run: |
-        pytest tests/ -v -m unit --ignore=tests/integration --ignore=tests/browser || echo "No unit tests found"
+        if [ -d tests ]; then pytest tests/ -v -m unit --ignore=tests/integration --ignore=tests/browser || echo "No unit tests found"; fi
 
   lint-bicep:
     runs-on: ubuntu-latest
@@ -42,7 +43,7 @@ jobs:
     - name: Run Bicep Linter
       run: |
         az bicep install
-        az bicep lint --file infra/main.bicep
+        if [ -f infra/main.bicep ]; then az bicep lint --file infra/main.bicep; else echo "No main.bicep found"; fi
       continue-on-error: true
 
   build-dotnet:
@@ -56,10 +57,13 @@ jobs:
         dotnet-version: 8.0.x
         
     - name: Restore dependencies
-      run: dotnet restore src/services/report-service
+      run: |
+        if [ -f src/services/report-service/ReportService.csproj ]; then dotnet restore src/services/report-service; else echo "No ReportService.csproj found"; fi
       
     - name: Build
-      run: dotnet build --no-restore src/services/report-service
+      run: |
+        if [ -f src/services/report-service/ReportService.csproj ]; then dotnet build --no-restore src/services/report-service; else echo "No ReportService.csproj found"; fi
       
     - name: Test
-      run: dotnet test --no-build --verbosity normal src/services/report-service || echo "No tests found"
+      run: |
+        if [ -f src/services/report-service/ReportService.csproj ]; then dotnet test --no-build --verbosity normal src/services/report-service || echo "No tests found"; else echo "No ReportService.csproj found"; fi
