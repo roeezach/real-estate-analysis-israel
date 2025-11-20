@@ -70,7 +70,8 @@ class ListingNormalizer:
         cities = [
             "תל אביב", "Tel Aviv", "ירושלים", "Jerusalem", 
             "חיפה", "Haifa", "באר שבע", "Beer Sheva",
-            "ראשון לציון", "Rishon LeZion", "פתח תקווה", "Petah Tikva"
+            "ראשון לציון", "Rishon LeZion", "פתח תקווה", "Petah Tikva",
+            "כפר סבא", "Kfar Saba", "רעננה", "Ra'anana"
         ]
         
         location_lower = location.lower()
