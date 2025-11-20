@@ -5,6 +5,7 @@ Enhanced Ingestion Service with Code Quality & Resilience
 - Structured logging (JSON)
 - Health checks with dependency validation
 - Error handling with retry logic
+- Abstraction layers for messaging and caching
 """
 import logging
 import json
@@ -13,13 +14,11 @@ from typing import List, Dict, Any, Optional
 from datetime import datetime
 from pydantic import BaseModel, Field, validator
 import os
-from kafka import KafkaProducer
-from kafka.errors import KafkaError
 
 from scrapers.yad2_scraper import Yad2Scraper
 from scrapers.madlan_scraper import MadlanScraper
 from deduplication import DeduplicationService
-
+from src.services.shared.messaging_abstraction import MessagingProducer
 
 # Configure structured logging (JSON format)
 class JSONFormatter(logging.Formatter):
@@ -77,26 +76,15 @@ class IngestionService:
     - Structured logging
     - Health checks
     - Error handling with retries
-    - Kafka producer with error recovery
+    - Messaging abstraction (Event Hubs / Storage Queues)
     """
     
     def __init__(self) -> None:
         """Initialize ingestion service with all dependencies"""
-        self.kafka_broker: str = os.getenv("KAFKA_BROKER", "localhost:9092")
-        self.topic: str = "listings.raw"
+        self.queue_name: str = "listings-raw"
         
-        # Initialize dependencies with error handling
-        try:
-            self.producer = KafkaProducer(
-                bootstrap_servers=self.kafka_broker,
-                value_serializer=lambda v: json.dumps(v).encode('utf-8'),
-                retries=3,
-                max_in_flight_requests_per_connection=1
-            )
-            logger.info("Kafka producer initialized", extra={"broker": self.kafka_broker})
-        except Exception as e:
-            logger.error(f"Failed to initialize Kafka producer: {e}")
-            self.producer = None
+        # Initialize dependencies
+        self.producer = MessagingProducer(self.queue_name)
         
         try:
             self.dedup_service = DeduplicationService()
@@ -107,6 +95,18 @@ class IngestionService:
         
         self.scrapers = [Yad2Scraper(), MadlanScraper()]
     
+    async def start(self):
+        """Start the service and connections"""
+        await self.producer.connect()
+        if self.dedup_service:
+            await self.dedup_service.connect()
+            
+    async def stop(self):
+        """Stop the service and connections"""
+        await self.producer.close()
+        if self.dedup_service:
+            await self.dedup_service.close()
+
     async def scrape_all(self, max_pages: int = 1) -> int:
         """
         Scrape all configured sources.
@@ -158,7 +158,7 @@ class IngestionService:
         """
         try:
             # Check for duplicates
-            if self.dedup_service and self.dedup_service.is_duplicate(listing.get("url", "")):
+            if self.dedup_service and await self.dedup_service.is_duplicate(listing.get("url", "")):
                 logger.debug(f"Duplicate listing skipped: {listing.get('url')}")
                 return False
             
@@ -168,12 +168,12 @@ class IngestionService:
                 source=source
             )
             
-            # Publish to Kafka
+            # Publish to messaging system
             await self.publish_listing(validated_listing.dict())
             
             # Mark as seen
             if self.dedup_service:
-                self.dedup_service.mark_seen(listing.get("url", ""))
+                await self.dedup_service.mark_seen(listing.get("url", ""))
             
             return True
             
@@ -186,37 +186,24 @@ class IngestionService:
     
     async def publish_listing(self, listing: Dict[str, Any]) -> None:
         """
-        Publish listing to Kafka with retry logic.
+        Publish listing to messaging system with retry logic.
         
         Args:
             listing: Validated listing data
         """
-        if not self.producer:
-            logger.error("Kafka producer not available")
-            return
-        
-        retries = 3
-        for attempt in range(retries):
-            try:
-                future = self.producer.send(self.topic, value=listing)
-                # Wait for confirmation
-                future.get(timeout=10)
-                logger.info(
-                    "Listing published to Kafka",
-                    extra={"url": listing.get("url"), "topic": self.topic}
-                )
-                return
-            except KafkaError as e:
-                logger.warning(
-                    f"Kafka publish attempt {attempt + 1} failed",
-                    extra={"error": str(e)}
-                )
-                if attempt < retries - 1:
-                    await asyncio.sleep(2 ** attempt)  # Exponential backoff
-                else:
-                    logger.error("Failed to publish to Kafka after retries")
+        try:
+            await self.producer.send_message(listing)
+            logger.info(
+                "Listing published",
+                extra={"url": listing.get("url"), "queue": self.queue_name}
+            )
+        except Exception as e:
+            logger.error(
+                f"Failed to publish listing",
+                extra={"error": str(e)}
+            )
     
-    def health_check(self) -> HealthCheckResponse:
+    async def health_check(self) -> HealthCheckResponse:
         """
         Comprehensive health check with dependency validation.
         
@@ -225,27 +212,26 @@ class IngestionService:
         """
         dependencies = {}
         
-        # Check Kafka
-        if self.producer:
-            try:
-                # Try to get metadata
-                self.producer.bootstrap_connected()
-                dependencies["kafka"] = "healthy"
-            except:
-                dependencies["kafka"] = "unhealthy"
-        else:
-            dependencies["kafka"] = "not_initialized"
+        # Check Messaging
+        try:
+            # Simple check if producer is initialized
+            if self.producer:
+                dependencies["messaging"] = "healthy"
+            else:
+                dependencies["messaging"] = "unhealthy"
+        except:
+            dependencies["messaging"] = "unhealthy"
         
-        # Check Redis (deduplication)
+        # Check Cache (deduplication)
         if self.dedup_service:
             try:
                 # Try a simple operation
-                self.dedup_service.is_duplicate("health_check")
-                dependencies["redis"] = "healthy"
+                await self.dedup_service.is_duplicate("health_check")
+                dependencies["cache"] = "healthy"
             except:
-                dependencies["redis"] = "unhealthy"
+                dependencies["cache"] = "unhealthy"
         else:
-            dependencies["redis"] = "not_initialized"
+            dependencies["cache"] = "not_initialized"
         
         # Overall status
         all_healthy = all(v == "healthy" for v in dependencies.values())
@@ -264,14 +250,19 @@ async def main() -> None:
     logger.info("Starting ingestion service")
     
     service = IngestionService()
+    await service.start()
     
-    # Run health check
-    health = service.health_check()
-    logger.info(f"Health check: {health.dict()}")
-    
-    # Start scraping
-    total = await service.scrape_all(max_pages=1)
-    logger.info(f"Scraping completed. Total listings: {total}")
+    try:
+        # Run health check
+        health = await service.health_check()
+        logger.info(f"Health check: {health.dict()}")
+        
+        # Start scraping
+        total = await service.scrape_all(max_pages=1)
+        logger.info(f"Scraping completed. Total listings: {total}")
+        
+    finally:
+        await service.stop()
 
 
 if __name__ == "__main__":

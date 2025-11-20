@@ -5,19 +5,20 @@ Enhanced Data Enrichment Service
 - Structured JSON logging
 - Error handling with dead letter queue pattern
 - Health & readiness checks
+- Messaging abstraction (Event Hubs / Storage Queues)
 """
 import logging
 import json
+import asyncio
 import os
 from typing import Dict, Any, Optional
 from datetime import datetime
 from pydantic import BaseModel, Field, validator
-from kafka import KafkaConsumer, KafkaProducer
 
 from enrichers.normalizer import ListingNormalizer
 from enrichers.geocoder import GeocodingService
 from enrichers.municipal import MunicipalDataService
-
+from src.services.shared.messaging_abstraction import MessagingProducer, MessagingConsumer
 
 # Structured logging setup
 class JSONFormatter(logging.Formatter):
@@ -86,50 +87,43 @@ class EnrichmentService:
     - Health checks
     - Error handling with retries
     - Dead letter queue for failed messages
+    - Messaging abstraction
     """
     
     def __init__(self) -> None:
         """Initialize enrichment service"""
-        self.kafka_broker: str = os.getenv("KAFKA_BROKER", "localhost:9092")
-        self.input_topic: str = "listings.raw"
-        self.output_topic: str = "listings.normalized"
-        self.dlq_topic: str = "listings.dlq"  # Dead Letter Queue
+        self.input_topic: str = "listings-raw"
+        self.output_topic: str = "listings-normalized"
+        self.dlq_topic: str = "listings-dlq"
         
         # Initialize components
         self.normalizer = ListingNormalizer()
         self.geocoder = GeocodingService()
         self.municipal_service = MunicipalDataService()
         
-        # Initialize Kafka
-        try:
-            self.consumer = KafkaConsumer(
-                self.input_topic,
-                bootstrap_servers=self.kafka_broker,
-                value_deserializer=lambda m: json.loads(m.decode('utf-8')),
-                group_id="enrichment-service",
-                enable_auto_commit=False  # Manual commit for error handling
-            )
-            logger.info("Kafka consumer initialized")
-        except Exception as e:
-            logger.error(f"Failed to initialize Kafka consumer: {e}")
-            self.consumer = None
-        
-        try:
-            self.producer = KafkaProducer(
-                bootstrap_servers=self.kafka_broker,
-                value_serializer=lambda v: json.dumps(v).encode('utf-8')
-            )
-            logger.info("Kafka producer initialized")
-        except Exception as e:
-            logger.error(f"Failed to initialize Kafka producer: {e}")
-            self.producer = None
+        # Initialize Messaging
+        self.consumer = MessagingConsumer(self.input_topic)
+        self.producer = MessagingProducer(self.output_topic)
+        self.dlq_producer = MessagingProducer(self.dlq_topic)
     
-    def process_message(self, message: Dict[str, Any]) -> Optional[EnrichedListing]:
+    async def start(self):
+        """Start the service and connections"""
+        await self.producer.connect()
+        await self.dlq_producer.connect()
+        # Consumer connects when receive_messages is called
+        
+    async def stop(self):
+        """Stop the service and connections"""
+        await self.consumer.stop()
+        await self.producer.close()
+        await self.dlq_producer.close()
+    
+    async def process_message(self, message: Dict[str, Any]) -> Optional[EnrichedListing]:
         """
         Process a single raw listing message.
         
         Args:
-            message: Raw listing data from Kafka
+            message: Raw listing data
             
         Returns:
             Enriched listing or None if processing failed
@@ -171,7 +165,7 @@ class EnrichmentService:
             )
             return None
     
-    def send_to_dlq(self, message: Dict[str, Any], error: str) -> None:
+    async def send_to_dlq(self, message: Dict[str, Any], error: str) -> None:
         """
         Send failed message to Dead Letter Queue.
         
@@ -179,10 +173,6 @@ class EnrichmentService:
             message: Original message that failed
             error: Error description
         """
-        if not self.producer:
-            logger.error("Cannot send to DLQ - producer not available")
-            return
-        
         dlq_message = {
             "original_message": message,
             "error": error,
@@ -191,62 +181,48 @@ class EnrichmentService:
         }
         
         try:
-            self.producer.send(self.dlq_topic, value=dlq_message)
+            await self.dlq_producer.send_message(dlq_message)
             logger.info(f"Message sent to DLQ: {message.get('url')}")
         except Exception as e:
             logger.error(f"Failed to send to DLQ: {e}")
     
-    def run(self) -> None:
+    async def handle_message(self, message: Dict[str, Any]):
+        """Callback for handling incoming messages"""
+        try:
+            # Process the message
+            enriched = await self.process_message(message)
+            
+            if enriched:
+                # Publish to output topic
+                await self.producer.send_message(enriched.dict())
+            else:
+                # Send to DLQ
+                await self.send_to_dlq(message, "Processing returned None")
+            
+        except Exception as e:
+            logger.error(f"Message processing error: {e}", exc_info=True)
+            # Send to DLQ
+            await self.send_to_dlq(message, str(e))
+            
+    async def run(self) -> None:
         """
-        Main processing loop with error handling.
-        
-        Implements:
-        - Graceful error handling
-        - Dead letter queue for failed messages
-        - Manual commit for reliability
+        Main processing loop.
         """
-        if not self.consumer:
-            logger.error("Consumer not initialized - cannot run")
-            return
-        
         logger.info("Starting enrichment service")
+        await self.start()
         
         try:
-            for message in self.consumer:
-                try:
-                    raw_data = message.value
-                    
-                    # Process the message
-                    enriched = self.process_message(raw_data)
-                    
-                    if enriched and self.producer:
-                        # Publish to output topic
-                        self.producer.send(
-                            self.output_topic,
-                            value=enriched.dict()
-                        )
-                        
-                        # Commit offset only after successful processing
-                        self.consumer.commit()
-                    else:
-                        # Send to DLQ
-                        self.send_to_dlq(raw_data, "Processing returned None")
-                        self.consumer.commit()
-                    
-                except Exception as e:
-                    logger.error(f"Message processing error: {e}", exc_info=True)
-                    # Send to DLQ
-                    self.send_to_dlq(message.value, str(e))
-                    # Commit to avoid reprocessing
-                    self.consumer.commit()
-                    
-        except KeyboardInterrupt:
+            # Start consuming
+            await self.consumer.receive_messages(self.handle_message)
+            
+            # Keep running until interrupted
+            while True:
+                await asyncio.sleep(1)
+                
+        except asyncio.CancelledError:
             logger.info("Shutting down gracefully")
         finally:
-            if self.consumer:
-                self.consumer.close()
-            if self.producer:
-                self.producer.close()
+            await self.stop()
     
     def health_check(self) -> HealthCheckResponse:
         """
@@ -257,17 +233,12 @@ class EnrichmentService:
         """
         dependencies = {}
         
-        # Check Kafka consumer
-        if self.consumer:
-            dependencies["kafka_consumer"] = "healthy"
+        # Check Messaging
+        # Simple check if objects are initialized
+        if self.consumer and self.producer:
+            dependencies["messaging"] = "healthy"
         else:
-            dependencies["kafka_consumer"] = "not_initialized"
-        
-        # Check Kafka producer
-        if self.producer:
-            dependencies["kafka_producer"] = "healthy"
-        else:
-            dependencies["kafka_producer"] = "not_initialized"
+            dependencies["messaging"] = "unhealthy"
         
         # Overall status
         all_healthy = all(v == "healthy" for v in dependencies.values())
@@ -281,7 +252,7 @@ class EnrichmentService:
         )
 
 
-if __name__ == "__main__":
+async def main():
     service = EnrichmentService()
     
     # Health check
@@ -289,4 +260,8 @@ if __name__ == "__main__":
     logger.info(f"Health check: {health.dict()}")
     
     # Run service
-    service.run()
+    await service.run()
+
+
+if __name__ == "__main__":
+    asyncio.run(main())
