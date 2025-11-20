@@ -1,0 +1,63 @@
+name: Deploy Azure Infrastructure
+
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: "Environment to deploy (test or prod)"
+        required: true
+        default: "test"
+        type: choice
+        options:
+          - test
+          - prod
+
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  deploy-infrastructure:
+    runs-on: ubuntu-latest
+    environment: ${{ github.event.inputs.environment }}
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Azure Login
+        uses: azure/login@v1
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Create Resource Group
+        run: |
+          az group create \
+            --name rg-realestateintel-${{ github.event.inputs.environment }} \
+            --location eastus
+
+      - name: Deploy Bicep template
+        uses: azure/arm-deploy@v1
+        with:
+          resourceGroupName: rg-realestateintel-${{ github.event.inputs.environment }}
+          template: ./infra/main.bicep
+          parameters: ./infra/parameters.${{ github.event.inputs.environment }}.json
+          failOnStdErr: false
+
+      - name: Get deployment outputs
+        id: outputs
+        run: |
+          outputs=$(az deployment group show \
+            --resource-group rg-realestateintel-${{ github.event.inputs.environment }} \
+            --name main \
+            --query properties.outputs \
+            --output json)
+          echo "outputs=$outputs" >> $GITHUB_OUTPUT
+
+      - name: Display service URLs
+        run: |
+          echo "Frontend URL: ${{ fromJson(steps.outputs.outputs.outputs).frontendUrl.value }}"
+          echo "Agent Service URL: ${{ fromJson(steps.outputs.outputs.outputs).agentServiceUrl.value }}"
+          echo "Valuation Service URL: ${{ fromJson(steps.outputs.outputs.outputs).valuationServiceUrl.value }}"
