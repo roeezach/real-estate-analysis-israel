@@ -13,9 +13,9 @@ logger = logging.getLogger(__name__)
 
 
 class RAGService:
-    def __init__(self, persist_directory: str = "./chroma_db"):
+    def __init__(self, persist_directory: str = None):
         """Initialize RAG service with ChromaDB vector store"""
-        self.persist_directory = persist_directory
+        self.persist_directory = persist_directory or os.getenv("CHROMA_PERSIST_DIR", "./chroma_db")
         
         # Initialize ChromaDB
         self.client = chromadb.Client(Settings(
