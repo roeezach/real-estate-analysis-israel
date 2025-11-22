@@ -1,0 +1,14 @@
+FROM mcr.microsoft.com/dotnet/sdk:8.0
+
+WORKDIR /app
+
+# Copy solution and project files
+COPY ReportService.sln .
+COPY ReportService.csproj .
+COPY Tests/Tests.csproj Tests/
+
+# Copy everything else
+COPY . .
+
+# Run tests using the solution file
+CMD ["dotnet", "test", "ReportService.sln", "--verbosity", "normal"]
