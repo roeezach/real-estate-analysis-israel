@@ -66,4 +66,9 @@ jobs:
       
     - name: Test
       run: |
-        if [ -f src/services/report-service/ReportService.csproj ]; then dotnet test --no-build --verbosity normal src/services/report-service || echo "No tests found"; else echo "No ReportService.csproj found"; fi
+        if [ -f src/services/report-service/ReportService.csproj ]; then 
+          dotnet test --no-build --verbosity normal src/services/report-service
+        else 
+          echo "No ReportService.csproj found"
+          exit 1
+        fi

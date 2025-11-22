@@ -1,0 +1,56 @@
+version: '3.8'
+
+services:
+  # Infrastructure Services
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    networks:
+      - test-network
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  # .NET Report Service Tests
+  report-service-test:
+    build:
+      context: ./src/services/report-service
+      dockerfile: Dockerfile.test
+    networks:
+      - test-network
+
+  # Valuation Service Tests
+  valuation-service-test:
+    build:
+      context: ./src/services/valuation-service
+      dockerfile: Dockerfile
+    environment:
+      - KAFKA_BROKER=kafka:9092
+    command: python -m pytest tests/ -v
+    networks:
+      - test-network
+    volumes:
+      - ./src/services/valuation-service:/app
+
+  # Ingestion Service Tests  
+  ingestion-service-test:
+    build:
+      context: ./src/services/ingestion-scraper-service
+      dockerfile: Dockerfile
+    environment:
+      - AZURE_STORAGE_CONNECTION_STRING=${AZURE_STORAGE_CONNECTION_STRING}
+      - REDIS_HOST=redis
+    command: python -m pytest tests/ -v -m "not integration"
+    networks:
+      - test-network
+    depends_on:
+      - redis
+    volumes:
+      - ./src/services/ingestion-scraper-service:/app
+
+networks:
+  test-network:
+    driver: bridge

@@ -3,6 +3,7 @@ using Moq;
 using FluentAssertions;
 using RealEstateIntel.ReportService.Services;
 using RealEstateIntel.ReportService.Models;
+using System.Collections.Generic;
 using System.Threading.Tasks;
 
 namespace RealEstateIntel.ReportService.Tests
