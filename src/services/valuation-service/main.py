@@ -1,20 +1,64 @@
 """
-Valuation Service API
+Valuation Service API & Worker
 Classical ML-based property valuation (NO LLM)
 Provides predictions for 10-year value increase, rental yield, and investment score
+Consumes normalized listings and saves valuations to database
 """
 import logging
+import asyncio
 from typing import Dict, Any, Optional
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, Field
+from contextlib import asynccontextmanager
+
 from models.linear_regression_model import LinearRegressionValuator
 from models.time_series_model import TimeSeriesForecaster
 from data_pipeline import DataPipeline
+from src.services.shared.messaging_abstraction import MessagingConsumer
+from src.services.shared.database_abstraction import DatabaseConnection, initialize_sqlite_schema, DatabaseBackend
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
-app = FastAPI(title="RealEstateIntel Valuation Service", version="1.0.0")
+# Global resources
+resources = {}
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    """Lifecycle manager for startup and shutdown"""
+    # Startup
+    logger.info("Starting Valuation Service")
+    
+    # Initialize Database
+    db = DatabaseConnection()
+    await db.connect()
+    if db.backend == DatabaseBackend.SQLITE:
+        await initialize_sqlite_schema(db)
+    resources["db"] = db
+    
+    # Initialize Messaging Consumer
+    consumer = MessagingConsumer("listings-normalized")
+    resources["consumer"] = consumer
+    
+    # Start consumer task
+    consumer_task = asyncio.create_task(consumer.receive_messages(process_listing_event))
+    resources["consumer_task"] = consumer_task
+    
+    yield
+    
+    # Shutdown
+    logger.info("Shutting down Valuation Service")
+    await consumer.stop()
+    await db.close()
+    if "consumer_task" in resources:
+        resources["consumer_task"].cancel()
+        try:
+            await resources["consumer_task"]
+        except asyncio.CancelledError:
+            pass
+
+
+app = FastAPI(title="RealEstateIntel Valuation Service", version="1.0.0", lifespan=lifespan)
 
 # Initialize models
 lr_valuator = LinearRegressionValuator()
@@ -33,6 +77,8 @@ class PropertyFeatures(BaseModel):
     floor: Optional[int] = Field(None, description="Floor number")
     year_built: Optional[int] = Field(None, description="Year of construction")
     municipal_data: Optional[Dict[str, Any]] = Field(None, description="Municipal context")
+    url: Optional[str] = Field(None, description="Source URL")
+    source: Optional[str] = Field(None, description="Source name")
 
 
 class ValuationResult(BaseModel):
@@ -50,19 +96,108 @@ class ValuationResult(BaseModel):
 @app.get("/health")
 async def health_check():
     """Health check endpoint"""
-    return {"status": "healthy", "service": "valuation"}
+    db_status = "healthy" if resources.get("db") else "unhealthy"
+    return {"status": "healthy", "service": "valuation", "database": db_status}
 
 
 @app.get("/ready")
 async def readiness_check():
     """Readiness check - verify models are loaded"""
     try:
-        # Check if models are initialized
         if lr_valuator.model is None:
             return {"status": "not_ready", "reason": "Linear Regression model not loaded"}
         return {"status": "ready"}
     except Exception as e:
         return {"status": "not_ready", "reason": str(e)}
+
+
+async def process_listing_event(message: Dict[str, Any]):
+    """
+    Process incoming listing event from queue
+    """
+    try:
+        logger.info(f"Processing listing event: {message.get('url')}")
+        
+        # Convert message to features
+        features = PropertyFeatures(**message)
+        
+        # Generate valuation
+        valuation = await predict_valuation(features)
+        
+        # Save to database
+        await save_valuation(features, valuation)
+        
+    except Exception as e:
+        logger.error(f"Failed to process listing event: {e}", exc_info=True)
+
+
+async def save_valuation(features: PropertyFeatures, valuation: ValuationResult):
+    """Save valuation result to database"""
+    db: DatabaseConnection = resources.get("db")
+    if not db:
+        logger.error("Database not initialized")
+        return
+
+    try:
+        async with db.transaction():
+            # Insert property
+            if db.backend == DatabaseBackend.POSTGRESQL:
+                # Postgres upsert
+                await db.execute("""
+                    INSERT INTO properties (url, source, title, price_ils, address, city, size_sqm, rooms, floor, year_built)
+                    VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+                    ON CONFLICT (url) DO UPDATE SET
+                        price_ils = EXCLUDED.price_ils,
+                        updated_at = CURRENT_TIMESTAMP
+                    RETURNING id
+                """, features.url, features.source, f"{features.rooms} rooms in {features.city}", 
+                   features.price_ils, features.address, features.city, features.size_sqm, 
+                   features.rooms, features.floor, features.year_built)
+                
+                # Get ID (need to fetch it properly)
+                row = await db.fetchrow("SELECT id FROM properties WHERE url = $1", features.url)
+                property_id = row["id"]
+                
+            else: # SQLite
+                # SQLite upsert
+                await db.execute("""
+                    INSERT INTO properties (url, source, title, price_ils, address, city, size_sqm, rooms, floor, year_built)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    ON CONFLICT(url) DO UPDATE SET
+                        price_ils = excluded.price_ils,
+                        updated_at = CURRENT_TIMESTAMP
+                """, features.url, features.source, f"{features.rooms} rooms in {features.city}", 
+                   features.price_ils, features.address, features.city, features.size_sqm, 
+                   features.rooms, features.floor, features.year_built)
+                
+                # Get ID
+                row = await db.fetchrow("SELECT id FROM properties WHERE url = ?", features.url)
+                property_id = row["id"]
+
+            # Insert valuation
+            if db.backend == DatabaseBackend.POSTGRESQL:
+                await db.execute("""
+                    INSERT INTO valuations (property_id, current_value_ils, predicted_10y_value_ils, 
+                                          predicted_10y_increase_percent, estimated_monthly_rent_ils, 
+                                          annual_rental_yield_percent, investment_score, confidence_score)
+                    VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+                """, property_id, valuation.current_value_ils, valuation.predicted_10y_value_ils,
+                   valuation.predicted_10y_increase_percent, valuation.estimated_monthly_rent_ils,
+                   valuation.annual_rental_yield_percent, valuation.investment_score, valuation.confidence_score)
+            else: # SQLite
+                await db.execute("""
+                    INSERT INTO valuations (property_id, current_value_ils, predicted_10y_value_ils, 
+                                          predicted_10y_increase_percent, estimated_monthly_rent_ils, 
+                                          annual_rental_yield_percent, investment_score, confidence_score)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                """, property_id, valuation.current_value_ils, valuation.predicted_10y_value_ils,
+                   valuation.predicted_10y_increase_percent, valuation.estimated_monthly_rent_ils,
+                   valuation.annual_rental_yield_percent, valuation.investment_score, valuation.confidence_score)
+                   
+        logger.info(f"Saved valuation for property {property_id}")
+        
+    except Exception as e:
+        logger.error(f"Failed to save valuation: {e}", exc_info=True)
 
 
 @app.post("/valuation/predict", response_model=ValuationResult)
