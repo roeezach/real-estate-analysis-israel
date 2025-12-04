@@ -33,7 +33,10 @@ function PropertySearch() {
     setResult(null)
 
     try {
-      const response = await axios.post('/api/agent/analyze', {
+      // Use environment variable for API URL or default to localhost proxy (dev)
+      const apiBaseUrl = import.meta.env.VITE_API_BASE_URL || '/api';
+
+      const response = await axios.post(`${apiBaseUrl}/agent/analyze`, {
         address,
         city,
         price_ils: parseFloat(price),
@@ -55,8 +58,12 @@ function PropertySearch() {
     if (!result) return
 
     try {
+      // Use environment variable for Report Service URL
+      // Fallback to localhost:8080 for local development if not set
+      const reportServiceUrl = import.meta.env.VITE_REPORT_SERVICE_URL || 'http://localhost:8080';
+
       const response = await axios.post(
-        'http://localhost:8080/api/report/generate',
+        `${reportServiceUrl}/api/report/generate`,
         {
           address,
           city,
