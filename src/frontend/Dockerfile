@@ -12,6 +12,16 @@ RUN npm ci
 # Copy source code
 COPY . .
 
+# Build args
+ARG VITE_API_BASE_URL
+ARG VITE_REPORT_SERVICE_URL
+ARG VITE_ENVIRONMENT
+
+# Set environment variables for build time
+ENV VITE_API_BASE_URL=$VITE_API_BASE_URL
+ENV VITE_REPORT_SERVICE_URL=$VITE_REPORT_SERVICE_URL
+ENV VITE_ENVIRONMENT=$VITE_ENVIRONMENT
+
 # Build the application
 RUN npm run build
 

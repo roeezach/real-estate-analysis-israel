@@ -142,6 +142,7 @@ $acrLoginServer = $outputs.containerRegistryLoginServer.value
 $agentServiceUrl = $outputs.agentServiceUrl.value
 $frontendUrl = $outputs.frontendUrl.value
 $valuationServiceUrl = $outputs.valuationServiceUrl.value
+$reportServiceUrl = $outputs.reportServiceUrl.value
 
 Write-Host "`nDeployment Outputs:" -ForegroundColor Cyan
 Write-Host "  ACR Login Server: $acrLoginServer" -ForegroundColor White
@@ -168,10 +169,20 @@ $services = @(
 foreach ($service in $services) {
     Write-Host "`nBuilding $($service.Name)..." -ForegroundColor Yellow
     
-    docker build `
-        -t "$acrLoginServer/$($service.Name):latest" `
-        -t "$acrLoginServer/$($service.Name):$(Get-Date -Format 'yyyyMMdd-HHmmss')" `
-        $service.Path
+    if ($service.Name -eq 'frontend') {
+        docker build `
+            -t "$acrLoginServer/$($service.Name):latest" `
+            -t "$acrLoginServer/$($service.Name):$(Get-Date -Format 'yyyyMMdd-HHmmss')" `
+            --build-arg VITE_API_BASE_URL=$agentServiceUrl `
+            --build-arg VITE_REPORT_SERVICE_URL=$reportServiceUrl `
+            --build-arg VITE_ENVIRONMENT=$Environment `
+            $service.Path
+    } else {
+        docker build `
+            -t "$acrLoginServer/$($service.Name):latest" `
+            -t "$acrLoginServer/$($service.Name):$(Get-Date -Format 'yyyyMMdd-HHmmss')" `
+            $service.Path
+    }
     
     if ($LASTEXITCODE -ne 0) {
         Write-Host "Failed to build $($service.Name)" -ForegroundColor Red
